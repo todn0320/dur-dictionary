@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DUR 백과사전 (OpenData Demo)</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --muted:#a9b3d1;
+      --text:#eef2ff;
+      --line:rgba(255,255,255,.10);
+      --accent:#5eead4;
+      --accent2:#60a5fa;
+      --danger:#fb7185;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Noto Sans KR", Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 700px at 20% 0%, rgba(96,165,250,.24), transparent 55%),
+                  radial-gradient(1200px 700px at 80% 20%, rgba(94,234,212,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+    header{
+      max-width:1200px;
+      margin:0 auto;
+      padding:26px 16px 10px;
+    }
+    h1{margin:0 0 6px; font-size:24px; letter-spacing:-.3px; display:flex; align-items:center; gap:10px}
+    .sub{color:var(--muted); font-size:13px; line-height:1.6}
+    .wrap{max-width:1200px; margin:0 auto; padding:12px 16px 44px;}
+    .topbar{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+      margin:12px 0 14px;
+    }
+    input, select, button{
+      border-radius:12px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      padding:12px 12px;
+      font-size:14px;
+      outline:none;
+    }
+    input{flex:1; min-width:260px}
+    button{
+      background: rgba(94,234,212,.12);
+      cursor:pointer;
+      font-weight:800;
+    }
+    button:hover{background: rgba(94,234,212,.18)}
+    .grid{display:grid; grid-template-columns: 1.2fr .8fr; gap:12px}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+    .card{
+      background: rgba(17,26,51,.80);
+      border:1px solid var(--line);
+      border-radius:16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      overflow:hidden;
+    }
+    .hd{
+      padding:12px 14px;
+      border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .badge{
+      font-size:12px; color:#06101a;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      padding:6px 10px; border-radius:999px; font-weight:900;
+      white-space:nowrap;
+    }
+    .bd{padding:14px}
+    .tabs{
+      display:flex; gap:8px; flex-wrap:wrap;
+      padding:10px 14px; border-bottom:1px solid var(--line);
+      background: rgba(255,255,255,.02);
+    }
+    .tab{
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      cursor:pointer;
+      font-size:12px;
+      color:var(--muted);
+      user-select:none;
+      white-space:nowrap;
+    }
+    .tab.active{
+      color:var(--text);
+      border-color: rgba(94,234,212,.45);
+      background: rgba(94,234,212,.08);
+      font-weight:900;
+    }
+    .list{
+      display:flex; flex-direction:column; gap:8px;
+      max-height:560px; overflow:auto; padding-right:6px;
+    }
+    .item{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px;
+      background: rgba(255,255,255,.03);
+      cursor:pointer;
+    }
+    .item:hover{border-color: rgba(94,234,212,.45)}
+    .t{font-weight:900; letter-spacing:-.2px}
+    .m{color:var(--muted); font-size:12px; margin-top:4px; line-height:1.4}
+    .small{font-size:12px; color:var(--muted); line-height:1.55}
+    .kvs{display:grid; grid-template-columns: 120px 1fr; gap:8px 10px; margin-top:10px}
+    .k{color:var(--muted); font-size:12px}
+    .v{font-size:13px; line-height:1.55}
+    .hr{height:1px; background:var(--line); margin:12px 0}
+    .notice-box{
+      border:1px solid rgba(251,113,133,.35);
+      background: rgba(251,113,133,.08);
+      border-radius:14px;
+      padding:12px;
+      line-height:1.65;
+      font-size:13px;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🟦 DUR 백과사전 (OpenData Demo)</h1>
+  <div class="sub">
+    식품의약품안전처 DUR 공공데이터를 기반으로 병용금기·임부금기·연령주의·용량주의·효능군중복 등 정보를 검색/확인하는 웹 데모입니다.<br/>
+    * 본 서비스는 진단/치료/처방을 제공하지 않으며, 공공데이터 조회 기반 참고정보입니다.
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="topbar">
+    <input id="q" placeholder="검색어: 품목명/성분명/품목코드/성분코드/유형 등" />
+    <select id="limit">
+      <option value="50">표시 50개</option>
+      <option value="100" selected>표시 100개</option>
+      <option value="200">표시 200개</option>
+      <option value="500">표시 500개</option>
+    </select>
+    <button id="btnSearch">검색</button>
+    <button id="btnReset">초기화</button>
+    <button id="btnReload" title="JSON 다시 읽기">건수 갱신</button>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="hd">
+        <div style="font-weight:900">데이터 목록</div>
+        <div class="badge" id="status">초기화</div>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <div class="bd">
+        <div class="small" id="meta"></div>
+        <div class="hr"></div>
+        <div class="list" id="list"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="hd">
+        <div style="font-weight:900">상세</div>
+        <div class="small">출처: 식약처 DUR / data.go.kr</div>
+      </div>
+      <div class="bd">
+        <div id="detail" class="small">왼쪽에서 항목을 선택하면 상세가 표시됩니다.</div>
+        <div class="hr"></div>
+        <div class="small">
+          ✅ 운영계정 신청용 데모: 로컬 JSON/CSV 기반으로 화면 캡처 가능<br/>
+          ⚠️ 민감정보(환자명/병원명 등)는 업로드하지 마세요.
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  // =======================
+  // 파일 매핑
+  // =======================
+  const files = [
+    { key:"elder",  title:"노인주의",       file:"data/response_1772161848372.json" },
+    { key:"drug",   title:"병용금기",       file:"data/response_1772161895215.json" },
+    { key:"add",    title:"첨가제주의",     file:"data/response_1772162211514.json" },
+    { key:"age",    title:"특정연령대금기", file:"data/response_1772162463869.json" },
+    { key:"dose",   title:"용량주의",       file:"data/response_1772162545948.json" },
+    { key:"period", title:"투여기간주의",   file:"data/response_1772162668555.json" },
+    { key:"dup",    title:"효능군중복",     file:"data/response_1772162997205.json" },
+    { key:"divide", title:"분할주의",       file:"data/response_1772163296034.json" },
+    { key:"preg",   title:"임부금기",       file:"data/response_1772163354113.json" },
+  ];
+
+  // DB[key] = { totalCount, rows(로컬 500), error? }
+  const DB = {};
+  // SEARCH[key] = { query, rows, count }
+  const SEARCH = {};
+
+  let currentKey = files[0].key;
+  let currentRows = [];
+  let lastQuery = "";
+
+  const tabsEl = document.getElementById('tabs');
+  const listEl = document.getElementById('list');
+  const detailEl = document.getElementById('detail');
+  const metaEl = document.getElementById('meta');
+  const statusEl = document.getElementById('status');
+
+  function normalize(s){
+    return (s ?? "").toString().toLowerCase().trim()
+      .replace(/\s+/g,'')
+      .replace(/[()\-_,.·]/g,'');
+  }
+  function escapeHtml(str){
+    return (str ?? "").toString().replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+    }[m]));
+  }
+
+  // JSON 구조: { header, body: { totalCount, items: [] } }
+  function extractRows(json){
+    if (Array.isArray(json?.body?.items)) return json.body.items;
+    if (json?.body?.items?.item){
+      return Array.isArray(json.body.items.item) ? json.body.items.item : [json.body.items.item];
+    }
+    return [];
+  }
+  function extractTotalCount(json){
+    return json?.body?.totalCount ?? 0;
+  }
+
+  // =======================
+  // 탭 UI
+  // =======================
+  function buildTabs(){
+    tabsEl.innerHTML = "";
+    files.forEach(f=>{
+      const div = document.createElement('div');
+      div.className = "tab" + (f.key===currentKey ? " active" : "");
+      div.dataset.key = f.key;
+      div.onclick = ()=>{
+        currentKey = f.key;
+        [...tabsEl.children].forEach(x=>x.classList.remove('active'));
+        div.classList.add('active');
+        // 탭 바꾸면: 현재 검색 상태에 맞는 리스트 즉시 표시
+        applySearch(lastQuery, true);
+      };
+      tabsEl.appendChild(div);
+    });
+    refreshTabLabels();
+  }
+
+  // ✅ 검색 전: totalCount / 검색 후: 각 탭의 검색결과 개수
+  function refreshTabLabels(){
+    const hasQuery = !!(lastQuery && lastQuery.trim());
+    [...tabsEl.children].forEach(tab=>{
+      const key = tab.dataset.key;
+      const f = files.find(x=>x.key===key);
+
+      if (!hasQuery){
+        const cnt = DB[key]?.totalCount ?? 0;
+        tab.textContent = `${f.title} (${Number(cnt).toLocaleString()})`;
+      } else {
+        const cnt = SEARCH[key]?.count ?? 0;
+        tab.textContent = `${f.title} (${Number(cnt).toLocaleString()})`;
+      }
+    });
+  }
+
+  // =======================
+  // 데이터 로드 (9개 모두 로컬로)
+  // =======================
+  async function loadAll(){
+    statusEl.textContent = "데이터 로딩…";
+    for (const f of files){
+      try{
+        const res = await fetch(f.file);
+        if(!res.ok) throw new Error("파일을 찾을 수 없음: " + f.file);
+        const json = await res.json();
+        DB[f.key] = {
+          totalCount: extractTotalCount(json),
+          rows: extractRows(json),
+          error: null
+        };
+      }catch(e){
+        DB[f.key] = { totalCount: 0, rows: [], error: String(e) };
+      }
+    }
+    // 검색 캐시 초기화
+    for (const f of files) SEARCH[f.key] = { query:"", rows: DB[f.key].rows, count: DB[f.key].rows.length };
+    statusEl.textContent = "로딩 완료";
+    buildTabs();
+  }
+
+  // =======================
+  // 검색 로직 (9개 탭 모두 즉시 계산)
+  // =======================
+  const searchKeys = ["ITEM_NAME","INGR_NAME","TYPE_NAME","ITEM_SEQ","INGR_CODE","ENTP_NAME","PROHBT_CONTENT"];
+
+  function filterRows(rows, query){
+    if(!query.trim()) return rows;
+    const nq = normalize(query);
+    return rows.filter(r=>{
+      for (const k of searchKeys){
+        const v = r?.[k];
+        if (v === null || v === undefined) continue;
+        if (normalize(String(v)).includes(nq)) return true;
+      }
+      return false;
+    });
+  }
+
+  // forceRender: 탭 클릭 시에도 동일한 검색 상태로 다시 렌더
+  function applySearch(query, forceRender=false){
+    lastQuery = (query ?? "").toString();
+    const hasQuery = !!lastQuery.trim();
+
+    // ✅ 검색 시: 9개 탭 모두 결과 계산해서 SEARCH에 저장
+    if (hasQuery){
+      for (const f of files){
+        const baseRows = DB[f.key]?.rows || [];
+        const filtered = filterRows(baseRows, lastQuery);
+        SEARCH[f.key] = { query: lastQuery, rows: filtered, count: filtered.length };
+      }
+    } else {
+      // ✅ 검색 해제: SEARCH는 원본으로
+      for (const f of files){
+        const baseRows = DB[f.key]?.rows || [];
+        SEARCH[f.key] = { query: "", rows: baseRows, count: baseRows.length };
+      }
+    }
+
+    // 현재 탭 렌더 대상 rows
+    currentRows = hasQuery ? (SEARCH[currentKey]?.rows || []) : (DB[currentKey]?.rows || []);
+
+    renderList(currentRows);
+    refreshTabLabels();
+
+    // 탭 클릭(forceRender) 시에는 같은 함수지만 이미 처리했으니 그냥 끝
+  }
+
+  // =======================
+  // 리스트/상세
+  // =======================
+  function getTitleGuess(row){
+    return row?.ITEM_NAME || "(품목명 없음)";
+  }
+  function getMetaLine(row){
+    const parts = [];
+    const keys = ["TYPE_NAME","ITEM_SEQ","INGR_CODE","ENTP_NAME"];
+    keys.forEach(k=>{
+      if(row?.[k]) parts.push(`${k}: ${row[k]}`);
+    });
+    return parts.length ? parts.join(" · ") : "—";
+  }
+
+  function renderList(rows){
+    listEl.innerHTML = "";
+    const limit = parseInt(document.getElementById('limit').value, 10);
+    const show = rows.slice(0, limit);
+
+    const f = files.find(x=>x.key===currentKey);
+    const hasQuery = !!(lastQuery && lastQuery.trim());
+    const total = DB[currentKey]?.totalCount ?? 0;
+    const loaded = DB[currentKey]?.rows?.length ?? 0;
+
+    metaEl.innerHTML = `
+      <b>${escapeHtml(f.title)}</b>
+      · ${hasQuery ? `검색 결과 <b>${rows.length.toLocaleString()}</b>건` : `로드 <b>${loaded.toLocaleString()}</b>건 / 전체 <b>${Number(total).toLocaleString()}</b>건`}
+      <div class="small" style="margin-top:6px;">표시 제한: ${limit}건 (브라우저 성능 보호)</div>
+    `;
+
+    show.forEach((r)=>{
+      const div = document.createElement('div');
+      div.className = "item";
+      div.innerHTML = `
+        <div class="t">${escapeHtml(getTitleGuess(r))}</div>
+        <div class="m">${escapeHtml(getMetaLine(r))}</div>
+      `;
+      div.onclick = ()=> renderDetail(r);
+      listEl.appendChild(div);
+    });
+
+    if (!show.length){
+      listEl.innerHTML = `<div class="small">검색 결과가 없습니다.</div>`;
+    }
+  }
+
+  // ✅ 상세: raw JSON 없음 + 한국어 라벨 + PROHBT_CONTENT 박스
+  function renderDetail(row){
+    const labelMap = {
+      ITEM_NAME: "품목명",
+      INGR_NAME: "성분명",
+      TYPE_NAME: "DUR 유형",
+      ITEM_SEQ: "품목코드",
+      INGR_CODE: "성분코드",
+      ENTP_NAME: "업체명",
+      FORM_NAME: "제형",
+      CLASS_NAME: "분류",
+      ETC_OTC_NAME: "전문/일반",
+      ITEM_PERMIT_DATE: "허가일",
+      CHANGE_DATE: "변경일",
+      NOTIFICATION_DATE: "고시일",
+    };
+
+    const orderedKeys = [
+      "ITEM_NAME","INGR_NAME","TYPE_NAME","ITEM_SEQ","INGR_CODE","ENTP_NAME",
+      "FORM_NAME","CLASS_NAME","ETC_OTC_NAME","ITEM_PERMIT_DATE","CHANGE_DATE","NOTIFICATION_DATE"
+    ];
+
+    const kvRows = [];
+    for (const k of orderedKeys){
+      const v = row?.[k];
+      if (v !== undefined && v !== null && String(v).trim() !== ""){
+        kvRows.push([labelMap[k] || k, v]);
+      }
+    }
+
+    const prohbt = row?.PROHBT_CONTENT ? String(row.PROHBT_CONTENT).trim() : "";
+
+    const kvHtml = kvRows.map(([k,v]) => `
+      <div class="k">${escapeHtml(k)}</div>
+      <div class="v">${escapeHtml(v)}</div>
+    `).join("");
+
+    detailEl.innerHTML = `
+      <div style="font-weight:900; font-size:18px; letter-spacing:-.2px">
+        ${escapeHtml(getTitleGuess(row))}
+      </div>
+      <div class="kvs" style="margin-top:10px">
+        ${kvHtml || `<div class="small">표시할 정보가 없습니다.</div>`}
+      </div>
+
+      ${prohbt ? `
+        <div class="hr"></div>
+        <div class="small" style="margin-bottom:8px;"><b>금기/주의내용</b></div>
+        <div class="notice-box">${escapeHtml(prohbt)}</div>
+      ` : ""}
+
+      <div class="hr"></div>
+      <div class="small">
+        본 화면은 공공데이터 기반 참고정보이며, 의료적 판단(진단·치료·처방)을 제공하지 않습니다.
+      </div>
+    `;
+  }
+
+  // =======================
+  // 이벤트
+  // =======================
+  document.getElementById('btnSearch').onclick = ()=> applySearch(document.getElementById('q').value);
+  document.getElementById('btnReset').onclick = ()=>{
+    document.getElementById('q').value = "";
+    applySearch("");
+  };
+  document.getElementById('q').addEventListener('keydown', (e)=>{ if(e.key==='Enter') applySearch(e.target.value); });
+
+  document.getElementById('limit').addEventListener('change', ()=> renderList(currentRows));
+
+  document.getElementById('btnReload').onclick = async ()=>{
+    // 파일 다시 읽기 + 검색 상태 유지
+    await loadAll();
+    applySearch(document.getElementById('q').value);
+  };
+
+  // init
+  (async function init(){
+    await loadAll();
+    applySearch("");
+  })();
+</script>
+</body>
+</html>
